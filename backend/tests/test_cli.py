@@ -51,6 +51,20 @@ def test_kill_needs_a_real_yes(arguments: list[str], answer: str) -> None:
     assert machine.terminated == []
 
 
+def test_kill_without_anyone_to_answer_kills_nothing() -> None:
+    machine = _machine()
+    out = io.StringIO()
+
+    def no_terminal(_prompt: str) -> str:
+        raise EOFError
+
+    exit_code = main(["--kill"], out, machine, ask=no_terminal, clock=lambda: NOW)
+
+    assert exit_code == EXIT_FAILURE
+    assert machine.terminated == []
+    assert "--yes" in out.getvalue()
+
+
 @pytest.mark.parametrize(("arguments", "answer"), [(["--kill"], "oui"), (["--kill", "--yes"], "")])
 def test_kill_stops_only_the_certain(arguments: list[str], answer: str) -> None:
     machine = _machine()
