@@ -89,9 +89,15 @@ def _confirm_and_kill(
     if args.dry_run:
         out.write("\nSimulation : rien n'a été arrêté.\n")
         return EXIT_OK
-    if not args.yes and ask(question).strip().lower() not in YES_ANSWERS:
-        out.write("Rien n'a été arrêté.\n")
-        return EXIT_OK
+    if not args.yes:
+        try:
+            answer = ask(question)
+        except EOFError:
+            out.write("\nPersonne pour confirmer : rien n'a été arrêté (relancer avec --yes).\n")
+            return EXIT_FAILURE
+        if answer.strip().lower() not in YES_ANSWERS:
+            out.write("Rien n'a été arrêté.\n")
+            return EXIT_OK
     survivors = machine.terminate(result.targets(chosen))
     if survivors:
         out.write(f"Encore vivants (droits insuffisants ?) : {_pid_list(survivors)}\n")
