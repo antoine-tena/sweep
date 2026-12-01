@@ -12,8 +12,9 @@ POWERSHELL_TIMEOUT_SECONDS = 15
 BYTES_PER_KIB = 1024
 HOST_QUERY = (
     "$os = Get-CimInstance Win32_OperatingSystem; "
+    "$vm = Get-Process vmmemWSL -ErrorAction SilentlyContinue | Select-Object -First 1; "
     "@{total_kib = $os.TotalVisibleMemorySize; free_kib = $os.FreePhysicalMemory; "
-    "profile = $env:USERPROFILE} | ConvertTo-Json -Compress"
+    "profile = $env:USERPROFILE; vmmem_bytes = $vm.WorkingSet64} | ConvertTo-Json -Compress"
 )
 WSL_SECTION = "wsl2"
 MEMORY_KEY = "memory"
@@ -57,12 +58,16 @@ def parse_host_answer(raw_answer: str) -> HostStatus | None:
         or not isinstance(profile, str)
     ):
         return None
+    vmmem_bytes = answer.get("vmmem_bytes")
+    if vmmem_bytes is not None and (not isinstance(vmmem_bytes, int) or vmmem_bytes < 0):
+        return None
     wslconfig = Path(windows_to_wsl_path(profile)) / WSLCONFIG_NAME
     return HostStatus(
         total_bytes=total_kib * BYTES_PER_KIB,
         available_bytes=free_kib * BYTES_PER_KIB,
         wslconfig_path=str(wslconfig) if wslconfig.exists() else None,
         wsl_memory_limit=read_wsl_memory_limit(wslconfig),
+        vmmem_bytes=vmmem_bytes,
     )
 
 

@@ -7,6 +7,7 @@ from sweep.host_status import HostStatus
 from sweep.memory_status import MemoryStatus
 from sweep.platforms import Platform
 from sweep.process_info import ProcessInfo
+from sweep.wsl_memory import WslMemory
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class ScanResult:
     heaviest: tuple[ProcessInfo, ...]
     advice: tuple[str, ...]
     processes_by_pid: dict[int, ProcessInfo]
+    wsl_memory: WslMemory | None = None
 
     @property
     def reclaimable_bytes(self) -> int:

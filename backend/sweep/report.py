@@ -5,7 +5,8 @@ import json
 from sweep.candidate import Candidate
 from sweep.memory_status import MemoryStatus
 from sweep.scan_result import ScanResult
-from sweep.sizes import format_size
+from sweep.sizes import BYTES_PER_GIB, format_size
+from sweep.wsl_memory import WslMemory
 
 LABEL_WIDTH = 70
 JSON_INDENT = 2
@@ -23,6 +24,8 @@ def render_text(result: ScanResult) -> str:
             f"Windows : {format_size(result.host.available_bytes)} libres sur "
             f"{format_size(result.host.total_bytes)}"
         )
+    if result.wsl_memory is not None:
+        lines.append(_wsl_memory_line(result.wsl_memory))
     if not result.candidates:
         lines += ["", NOTHING_FOUND]
     if result.certain:
@@ -46,6 +49,7 @@ def render_json(result: ScanResult) -> str:
         "platform": str(result.platform),
         "memory": vars(result.memory),
         "host": vars(result.host) if result.host is not None else None,
+        "wsl_memory": _wsl_memory_document(result.wsl_memory),
         "candidates": [vars(candidate) for candidate in result.candidates],
         "reclaimable_bytes": result.reclaimable_bytes,
         "advice": list(result.advice),
@@ -70,6 +74,33 @@ def _memory_line(memory: MemoryStatus) -> str:
         f"{format_size(memory.total_bytes)} · swap : {format_size(memory.swap_used_bytes)} "
         f"sur {format_size(memory.swap_total_bytes)} ({memory.swap_percent:.0f} %)"
     )
+
+
+def _wsl_memory_line(wsl: WslMemory) -> str:
+    """`WSL : vmmem 15,0 Go = programmes 6,2 + cache 9,0 + slab 1,9 (reste -1,0 Go)`."""
+    rest = wsl.rest_bytes
+    sign = "+" if rest >= 0 else "-"
+    return (
+        f"WSL : vmmem {format_size(wsl.vmmem_bytes)} = "
+        f"programmes {_gib(wsl.linux.used_bytes)} + cache {_gib(wsl.linux.page_cache_bytes)} "
+        f"+ slab {_gib(wsl.linux.reclaimable_slab_bytes)} (reste {sign}{_gib(abs(rest))} Go)"
+    )
+
+
+def _wsl_memory_document(wsl: WslMemory | None) -> dict[str, int] | None:
+    if wsl is None:
+        return None
+    return {
+        "vmmem_bytes": wsl.vmmem_bytes,
+        "linux_used_bytes": wsl.linux.used_bytes,
+        "page_cache_bytes": wsl.linux.page_cache_bytes,
+        "reclaimable_slab_bytes": wsl.linux.reclaimable_slab_bytes,
+        "rest_bytes": wsl.rest_bytes,
+    }
+
+
+def _gib(size_bytes: int) -> str:
+    return f"{size_bytes / BYTES_PER_GIB:.1f}".replace(".", ",")
 
 
 def _shorten(text: str) -> str:

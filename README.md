@@ -66,6 +66,31 @@ l'agent qui le lance), un process dont le parent vit encore et lui parle, un dos
 conteneur. Avant d'arrêter, sweep vérifie que le pid n'a pas été réattribué ; il envoie SIGTERM,
 puis SIGKILL à ceux qui l'ignorent.
 
+## Lire la mémoire de WSL
+
+Sous WSL, Windows ne voit qu'un process, `vmmemWSL` : toute la RAM prise par la VM Linux. Il pèse
+plus que les programmes, car Linux garde les fichiers lus en cache. `sweep` en donne la
+répartition sur une ligne (et sous `wsl_memory` en `--json`) :
+
+```
+WSL : vmmem 15,5 Go = programmes 6,2 + cache 8,9 + slab 2,7 (reste -2,2 Go)
+```
+
+- **programmes** : `MemTotal - MemAvailable`, ce que Linux ne peut pas rendre sans arrêter
+  quelque chose. C'est la part que `sweep --kill` peut réduire.
+- **cache** : `Cached + Buffers`, les fichiers déjà lus. Linux le rend dès qu'un programme
+  manque de place, mais Windows ne le récupère pas tout de suite : `vmmemWSL` reste gros.
+- **slab** : `SReclaimable`, les structures du noyau que Linux sait aussi libérer.
+- **reste** : `vmmem` moins la somme. Positif, de la mémoire de la VM que rien n'explique
+  encore ; négatif, Linux compte plus que ce que Windows a rendu résident (les deux mesures
+  ne sont pas prises au même instant et se recoupent un peu) : c'est un ordre de grandeur.
+
+Le plafond `memory=` de `.wslconfig` est la vraie limite : la VM n'ira jamais au-delà, et Linux
+remplit ce plafond de cache avant de le rendre. `autoMemoryReclaim` (section `[experimental]`)
+ne rend le cache à Windows que lorsque WSL est inactif, ce qui n'arrive pas tant qu'une session
+reste ouverte. Pour libérer de la place à Windows, on baisse donc `memory=` (puis `wsl --shutdown`
+pour l'appliquer), ou, à la main, `sync; echo 1 | sudo tee /proc/sys/vm/drop_caches`.
+
 ## Mettre à jour
 
 Sur une branche dédiée (`chore/kiln-update`), avec un arbre propre :

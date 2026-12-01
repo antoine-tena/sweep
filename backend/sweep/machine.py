@@ -7,6 +7,7 @@ from sweep.host_status import HostStatus
 from sweep.memory_status import MemoryStatus
 from sweep.platforms import Platform
 from sweep.process_info import ProcessInfo
+from sweep.wsl_memory import LinuxMemorySplit
 
 
 class Machine(Protocol):
@@ -17,6 +18,10 @@ class Machine(Protocol):
     def read_memory(self) -> MemoryStatus: ...
 
     def read_host(self) -> HostStatus | None: ...
+
+    def read_linux_memory(self) -> LinuxMemorySplit | None:
+        """Répartition de la mémoire de Linux (`/proc/meminfo`), None si illisible."""
+        ...
 
     def mount_namespace(self) -> str | None:
         """Espace de montage de sweep (Linux), pour reconnaître un process de conteneur."""

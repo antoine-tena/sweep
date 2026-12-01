@@ -10,6 +10,7 @@ from sweep.platforms import Platform
 from sweep.process_info import ProcessInfo
 from sweep.rules import ScanContext
 from sweep.rules.tree import ProcessTree
+from sweep.wsl_memory import LinuxMemorySplit
 
 NOW = datetime(2026, 10, 13, 12, 0, tzinfo=UTC)
 MIB = 1024**2
@@ -89,6 +90,7 @@ class FakeMachine:
     processes: list[ProcessInfo]
     memory: MemoryStatus = field(default_factory=make_memory)
     host: HostStatus | None = None
+    linux_memory: LinuxMemorySplit | None = None
     machine_platform: Platform = Platform.LINUX
     terminated: list[int] = field(default_factory=list)
 
@@ -103,6 +105,9 @@ class FakeMachine:
 
     def read_host(self) -> HostStatus | None:
         return self.host
+
+    def read_linux_memory(self) -> LinuxMemorySplit | None:
+        return self.linux_memory
 
     def mount_namespace(self) -> str | None:
         return OWN_MOUNTS

@@ -31,6 +31,14 @@ def read_proc_details(pid: int) -> ProcDetails:
     )
 
 
+def read_meminfo() -> str | None:
+    """Le texte de `/proc/meminfo`, None s'il est illisible."""
+    try:
+        return (PROC / "meminfo").read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
 def own_mount_namespace() -> str | None:
     return _readlink(PROC / "self" / "ns" / "mnt")
 
