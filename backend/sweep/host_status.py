@@ -10,3 +10,5 @@ class HostStatus:
     wslconfig_path: str | None
     # Valeur brute de `memory=` dans la section [wsl2] (`14GB`), None si absente.
     wsl_memory_limit: str | None
+    # Mémoire de travail de `vmmemWSL` côté Windows, None si le process est introuvable.
+    vmmem_bytes: int | None = None

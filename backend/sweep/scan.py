@@ -11,6 +11,7 @@ from sweep.rules import ScanContext, find_candidates
 from sweep.rules.patterns import IDLE_AGENT_AGE
 from sweep.rules.tree import ProcessTree
 from sweep.scan_result import ScanResult
+from sweep.wsl_memory import build_wsl_memory
 
 HEAVIEST_COUNT = 8
 
@@ -45,4 +46,5 @@ def scan(
         heaviest=tuple(heaviest[:HEAVIEST_COUNT]),
         advice=tuple(build_advice(memory, platform, host)),
         processes_by_pid=dict(tree.by_pid),
+        wsl_memory=build_wsl_memory(host, machine.read_linux_memory()),
     )
