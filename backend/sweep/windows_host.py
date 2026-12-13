@@ -1,5 +1,6 @@
 """Windows vu depuis WSL : PowerShell par son chemin complet, `.wslconfig` sur le disque C."""
 
+import codecs
 import configparser
 import json
 import subprocess
@@ -81,7 +82,14 @@ def windows_to_wsl_path(windows_path: str) -> str:
 def read_wsl_memory_limit(wslconfig: Path) -> str | None:
     parser = configparser.ConfigParser()
     try:
-        parser.read_string(wslconfig.read_text(encoding="utf-8-sig"))
-    except OSError, configparser.Error:
+        parser.read_string(_decode_wslconfig(wslconfig.read_bytes()))
+    except OSError, UnicodeDecodeError, configparser.Error:
         return None
     return parser.get(WSL_SECTION, MEMORY_KEY, fallback=None)
+
+
+def _decode_wslconfig(raw_bytes: bytes) -> str:
+    """Le Bloc-notes de Windows peut enregistrer en UTF-16 avec marque d'ordre des octets."""
+    if raw_bytes.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return raw_bytes.decode("utf-16")
+    return raw_bytes.decode("utf-8-sig")
