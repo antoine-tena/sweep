@@ -115,10 +115,20 @@ def test_idle_hours_lowers_the_threshold() -> None:
     assert "claude lancé il y a 1 h" in _run(["--idle-hours", "0.5"], machine)
 
 
-@pytest.mark.parametrize("raw_hours", ["0", "-2", "trois"])
+@pytest.mark.parametrize("raw_hours", ["0", "-2", "trois", "nan", "inf", "-inf", "1e300"])
 def test_idle_hours_must_be_positive(raw_hours: str) -> None:
     with pytest.raises(SystemExit):
         main(["--idle-hours", raw_hours], io.StringIO(), FakeMachine([]))
+
+
+@pytest.mark.parametrize("raw_hours", ["nan", "inf"])
+def test_idle_hours_not_finite_is_refused_with_a_clear_message(
+    raw_hours: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit):
+        main(["--idle-hours", raw_hours], io.StringIO(), FakeMachine([]))
+
+    assert "nombre d'heures" in capsys.readouterr().err
 
 
 def test_version_exits_cleanly(capsys: pytest.CaptureFixture[str]) -> None:

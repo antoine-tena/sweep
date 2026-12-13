@@ -6,6 +6,7 @@ confirmation ; un candidat « à vérifier » ne s'arrête que désigné par `--
 """
 
 import argparse
+import math
 import os
 import sys
 from collections.abc import Callable, Iterable, Sequence
@@ -117,6 +118,10 @@ def _positive_hours(raw_hours: str) -> float:
         hours = float(raw_hours)
     except ValueError:
         raise argparse.ArgumentTypeError(f"nombre d'heures attendu : {raw_hours!r}") from None
-    if hours <= 0:
-        raise argparse.ArgumentTypeError("le nombre d'heures doit être positif")
+    if not math.isfinite(hours) or hours <= 0:
+        raise argparse.ArgumentTypeError(f"nombre d'heures fini et positif attendu : {raw_hours!r}")
+    try:
+        timedelta(hours=hours)
+    except OverflowError:
+        raise argparse.ArgumentTypeError(f"nombre d'heures trop grand : {raw_hours!r}") from None
     return hours
