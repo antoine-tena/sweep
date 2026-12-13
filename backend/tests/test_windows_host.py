@@ -1,3 +1,4 @@
+import codecs
 import json
 from pathlib import Path
 
@@ -30,3 +31,20 @@ def test_memory_limit_is_read_from_wslconfig(tmp_path: Path) -> None:
 
     assert read_wsl_memory_limit(wslconfig) == "14GB"
     assert read_wsl_memory_limit(tmp_path / "absent") is None
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-16-be"])
+def test_memory_limit_is_read_from_a_utf16_wslconfig(tmp_path: Path, encoding: str) -> None:
+    wslconfig = tmp_path / ".wslconfig"
+    text = "[wsl2]\r\nmemory=14GB\r\n"
+    bom = codecs.BOM_UTF16_BE if encoding == "utf-16-be" else b""
+    wslconfig.write_bytes(bom + text.encode(encoding))
+
+    assert read_wsl_memory_limit(wslconfig) == "14GB"
+
+
+def test_undecodable_wslconfig_gives_no_limit(tmp_path: Path) -> None:
+    wslconfig = tmp_path / ".wslconfig"
+    wslconfig.write_bytes(b"[wsl2]\nmemory=\xff\xfe\x80\n")
+
+    assert read_wsl_memory_limit(wslconfig) is None
