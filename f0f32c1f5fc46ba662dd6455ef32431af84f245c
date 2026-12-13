@@ -1,0 +1,6 @@
+kiln ci: success
+commit: f0f32c1f5fc46ba662dd6455ef32431af84f245c
+date: 2026-12-13T19:06:55+01:00
+machine: DESKTOP-93QNEIL
+duration: 0 min 06 s
+jobs replayed: backend ok, charter ok, secrets-scan ok, security ok
