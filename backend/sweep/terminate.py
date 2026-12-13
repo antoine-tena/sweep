@@ -13,22 +13,35 @@ START_TOLERANCE_SECONDS = 1.0
 
 
 def terminate_processes(targets: Sequence[ProcessInfo]) -> list[int]:
-    handles = [handle for target in targets if (handle := _same_process(target)) is not None]
+    handles: list[psutil.Process] = []
+    refused_pids: list[int] = []
+    for target in targets:
+        try:
+            handle = _same_process(target)
+        except psutil.AccessDenied:
+            # Impossible de savoir si c'est le bon process, ni de l'arrêter : il reste vivant.
+            refused_pids.append(target.pid)
+            continue
+        if handle is not None:
+            handles.append(handle)
     for handle in handles:
         _send(handle, is_forced=False)
     _, alive = psutil.wait_procs(handles, timeout=GRACE_SECONDS)
     for handle in alive:
         _send(handle, is_forced=True)
     _, survivors = psutil.wait_procs(alive, timeout=GRACE_SECONDS)
-    return [handle.pid for handle in survivors]
+    return refused_pids + [handle.pid for handle in survivors]
 
 
 def _same_process(target: ProcessInfo) -> psutil.Process | None:
-    """Le process vivant, s'il est bien celui de la photo (un pid peut avoir été réattribué)."""
+    """Le process vivant, s'il est bien celui de la photo (un pid peut avoir été réattribué).
+
+    Lève `psutil.AccessDenied` quand le système refuse de l'ouvrir.
+    """
     try:
         handle = psutil.Process(target.pid)
         started_at = datetime.fromtimestamp(handle.create_time(), UTC)
-    except psutil.NoSuchProcess, psutil.AccessDenied:
+    except psutil.NoSuchProcess:
         return None
     drift = abs((started_at - target.started_at).total_seconds())
     return handle if drift <= START_TOLERANCE_SECONDS else None
